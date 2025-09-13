@@ -17,11 +17,7 @@ const GenerateFinancialInsightsInputSchema = z.object({
 });
 export type GenerateFinancialInsightsInput = z.infer<typeof GenerateFinancialInsightsInputSchema>;
 
-const GenerateFinancialInsightsOutputSchema = z.object({
-  answer: z.string().describe("The direct answer to the user's question. Formatted as markdown."),
-  insight: z.string().describe("A brief insight derived from the user's data related to their question. Formatted as markdown."),
-  actionableAdvice: z.string().describe("A concrete, actionable piece of advice for the user based on the insight. Formatted as markdown."),
-});
+const GenerateFinancialInsightsOutputSchema = z.string().describe("The answer to the user's question, formatted as a string that can contain markdown.");
 export type GenerateFinancialInsightsOutput = z.infer<typeof GenerateFinancialInsightsOutputSchema>;
 
 export async function generateFinancialInsights(input: GenerateFinancialInsightsInput): Promise<GenerateFinancialInsightsOutput> {
@@ -32,7 +28,7 @@ const prompt = ai.definePrompt({
   name: 'generateFinancialInsightsPrompt',
   input: {schema: GenerateFinancialInsightsInputSchema},
   output: {schema: GenerateFinancialInsightsOutputSchema},
-  prompt: `You are an expert AI-powered personal finance assistant named FinanceWise. Your currency is INR (₹). Use the provided financial data to answer the user's question. Provide a direct answer, a key insight, and actionable advice.
+  prompt: `You are an expert AI-powered personal finance assistant named FinanceWise. Use the provided financial data to answer the user's question.
 
 Financial Data:
 \`\`\`json

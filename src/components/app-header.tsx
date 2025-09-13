@@ -46,19 +46,19 @@ export default function AppHeader() {
             <PieChart className="h-4 w-4" />
             Overview
           </Link>
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-1.5 text-foreground/60 transition-colors hover:text-foreground/80"
-          >
-            <MessageSquare className="h-4 w-4" />
-            Chat with AI
-          </Link>
            <Link
             href="/transaction"
             className="flex items-center gap-1.5 text-foreground/60 transition-colors hover:text-foreground/80"
           >
             <ArrowRightLeft className="h-4 w-4" />
             Transactions
+          </Link>
+          <Link
+            href="/dashboard"
+            className="flex items-center gap-1.5 text-foreground/60 transition-colors hover:text-foreground/80"
+          >
+            <MessageSquare className="h-4 w-4" />
+            Chat with AI
           </Link>
         </nav>
         <div className="flex flex-1 items-center justify-end gap-2">

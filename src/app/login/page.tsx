@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,11 +16,14 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const { signUp, logIn } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    const initialQuery = searchParams.get('q');
+    
     try {
       if (isSigningUp) {
         await signUp(email, password);
@@ -28,7 +31,8 @@ export default function LoginPage() {
         setIsSigningUp(false);
       } else {
         await logIn(email, password);
-        router.push('/dashboard');
+        const destination = initialQuery ? `/dashboard?q=${encodeURIComponent(initialQuery)}` : '/dashboard';
+        router.push(destination);
       }
     } catch (error: any) {
       toast({
@@ -42,7 +46,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background">
+    <div className="flex items-center justify-center min-h-screen bg-background dark">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl text-center">

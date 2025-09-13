@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Leaf, Send } from 'lucide-react';
 import {
   SidebarProvider,
@@ -36,9 +37,11 @@ const initialMessages: Message[] = [
   },
 ];
 
-export default function DashboardPage() {
+function DashboardContent() {
   const { user } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  
   const [permissions, setPermissions] = useState<Permissions>(initialPermissions);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [input, setInput] = useState('');
@@ -58,6 +61,22 @@ export default function DashboardPage() {
       fetchInitialData();
     }
   }, [user, router]);
+
+  useEffect(() => {
+    const initialQuery = searchParams.get('q');
+    if (initialQuery && financialData) {
+      // Decode the query and submit it
+      const decodedQuery = decodeURIComponent(initialQuery);
+      setInput(decodedQuery);
+      // We need to trigger submit. A bit of a hack, but works for this case.
+      // We'll put the query in the input and then simulate the form submission.
+      // We'll use a timeout to make sure the state has been updated.
+      setTimeout(() => {
+        document.getElementById('chat-form')?.requestSubmit();
+      }, 100);
+    }
+  }, [financialData, searchParams]);
+
   
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -155,7 +174,7 @@ export default function DashboardPage() {
         permissions={permissions}
         onPermissionChange={handlePermissionChange}
       />
-      <SidebarInset className="flex flex-col h-screen">
+      <SidebarInset className="flex flex-col h-screen dark">
         <header className="flex items-center justify-between p-4 border-b bg-card/80 backdrop-blur-sm">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="md:hidden" />
@@ -177,7 +196,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="p-4 border-t bg-background">
-          <form onSubmit={handleSubmit} className="relative">
+          <form onSubmit={handleSubmit} id="chat-form" className="relative">
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -200,5 +219,14 @@ export default function DashboardPage() {
         </div>
       </SidebarInset>
     </SidebarProvider>
+  );
+}
+
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <DashboardContent />
+    </Suspense>
   );
 }

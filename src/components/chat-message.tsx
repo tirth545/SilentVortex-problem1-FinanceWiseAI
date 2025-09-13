@@ -5,6 +5,7 @@ import { Bot, User, Leaf } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import type { Message } from '@/types';
+import Markdown from 'react-markdown';
 
 const BlinkingCursor: FC = () => (
   <span className="inline-block w-2.5 h-5 bg-foreground animate-pulse" />
@@ -28,16 +29,18 @@ export const ChatMessage: FC<{ message: Message }> = ({ message }) => {
       )}
       <div
         className={cn(
-          'max-w-md lg:max-w-2xl px-4 py-3 rounded-xl shadow-sm prose prose-sm dark:prose-invert',
+          'max-w-md lg:max-w-2xl px-4 py-3 rounded-xl shadow-sm',
           isUser
             ? 'bg-primary text-primary-foreground rounded-br-none'
             : 'bg-card text-card-foreground rounded-bl-none'
         )}
       >
-        <p className="whitespace-pre-wrap">
-          {message.content}
+        <div className="prose prose-sm dark:prose-invert prose-p:whitespace-pre-wrap">
+          <Markdown>
+            {message.content}
+          </Markdown>
           {message.isStreaming && <BlinkingCursor />}
-        </p>
+        </div>
       </div>
       {isUser && (
         <Avatar className="h-8 w-8">

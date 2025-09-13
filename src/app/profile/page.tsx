@@ -35,8 +35,13 @@ export default function ProfilePage() {
 
   const fetchFinancialData = async () => {
     if (user) {
-      const data = await getFinancialData(user.uid);
-      setFinancialData(data);
+      try {
+        const data = await getFinancialData(user.uid);
+        setFinancialData(data);
+      } catch (error) {
+        console.error("Failed to fetch financial data:", error);
+        toast({ variant: "destructive", title: "Error", description: "Could not load financial data. Please try again later." });
+      }
     }
   };
 
@@ -105,7 +110,7 @@ export default function ProfilePage() {
   const { assets, liabilities, investments, epfBalance, creditScore, transactions } = financialData;
 
   return (
-    <div className="container mx-auto p-4 md:p-8">
+    <div className="container mx-auto p-4 md:p-8 dark">
       <Card className="max-w-4xl mx-auto">
         <CardHeader className="text-center">
           <Avatar className="h-24 w-24 mx-auto mb-4 text-3xl">

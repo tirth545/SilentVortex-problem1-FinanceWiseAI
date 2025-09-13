@@ -19,12 +19,29 @@ const formatCurrency = (value: number) => {
 
 const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
+const PIE_CHART_EXCLUSIONS = [
+  'Mortgage Payment',
+  'New Laptop',
+  'Groceries',
+  'Flight tickets',
+  'Electricity Bill',
+  'Restaurant Dinner',
+  'Car Insurance',
+  'Internet Bill',
+  'Gasoline',
+  'Salary Deposit', // Not an expense, but good to exclude
+  'Consulting Gig',
+  'Stock Dividend',
+];
+
+
 export default function HomePage() {
   const { user } = useAuth();
   const router = useRouter();
   const [financialData, setFinancialData] = useState<FinancialData | null>(null);
   const [barChartData, setBarChartData] = useState<any[]>([]);
   const [pieChartData, setPieChartData] = useState<{ name: string; value: number }[]>([]);
+  const [topSpendingCategory, setTopSpendingCategory] = useState<{ name: string, value: number } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -71,9 +88,10 @@ export default function HomePage() {
   
   const processPieChartData = (transactions: Transaction[]) => {
     const expenseByCategory = transactions
-      .filter(t => t.category !== 'Income' && t.category !== 'Transfer')
+      .filter(t => t.category === 'Expense' && !PIE_CHART_EXCLUSIONS.includes(t.description))
       .reduce((acc, t) => {
-        const category = t.description; // Assuming description is the category for spending
+        // Use description as the category for more granular insight
+        const category = t.description;
         const amount = Math.abs(t.amount);
         if (!acc[category]) {
           acc[category] = 0;
@@ -85,8 +103,12 @@ export default function HomePage() {
     const sortedCategories = Object.entries(expenseByCategory)
       .map(([name, value]) => ({ name, value }))
       .sort((a, b) => b.value - a.value);
-      
-    setPieChartData(sortedCategories);
+    
+    if (sortedCategories.length > 0) {
+      setTopSpendingCategory(sortedCategories[0]);
+    }
+
+    setPieChartData(sortedCategories.slice(0, 5)); // Take top 5 for the pie chart
   };
 
   if (loading || !financialData) {
@@ -168,31 +190,47 @@ export default function HomePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Spending Categories</CardTitle>
-            <CardDescription>Your expense distribution.</CardDescription>
+            <CardTitle>Top Spending Categories</CardTitle>
+            <CardDescription>Your top 5 expense categories.</CardDescription>
           </CardHeader>
           <CardContent>
              <div style={{ width: '100%', height: 300 }}>
-              <ResponsiveContainer>
-                <PieChart>
-                  <Pie
-                    data={pieChartData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    outerRadius={80}
-                    fill="#8884d8"
-                    dataKey="value"
-                    nameKey="name"
-                  >
-                    {pieChartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                  <Legend iconSize={10} />
-                </PieChart>
-              </ResponsiveContainer>
+              {pieChartData.length > 0 ? (
+                <ResponsiveContainer>
+                  <PieChart>
+                    <Pie
+                      data={pieChartData}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      outerRadius={80}
+                      fill="#8884d8"
+                      dataKey="value"
+                      nameKey="name"
+                      label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
+                        const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+                        const x = cx + radius * Math.cos(-midAngle * (Math.PI / 180));
+                        const y = cy + radius * Math.sin(-midAngle * (Math.PI / 180));
+                        return (
+                          <text x={x} y={y} fill="white" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central">
+                            {`${(percent * 100).toFixed(0)}%`}
+                          </text>
+                        );
+                      }}
+                    >
+                      {pieChartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                    <Legend iconSize={10} />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                  No spending data to display.
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

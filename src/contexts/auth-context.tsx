@@ -26,8 +26,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(user);
       setLoading(false);
       
-      const protectedRoutes = ['/dashboard', '/profile'];
-      const isProtectedRoute = protectedRoutes.includes(pathname);
+      const protectedRoutes = ['/dashboard', '/profile', '/home'];
+      const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
 
       if (!user && isProtectedRoute) {
         router.push('/login');

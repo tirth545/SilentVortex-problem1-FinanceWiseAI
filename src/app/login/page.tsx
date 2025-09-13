@@ -31,7 +31,7 @@ export default function LoginPage() {
         setIsSigningUp(false);
       } else {
         await logIn(email, password);
-        const destination = initialQuery ? `/dashboard?q=${encodeURIComponent(initialQuery)}` : '/dashboard';
+        const destination = initialQuery ? `/dashboard?q=${encodeURIComponent(initialQuery)}` : '/home';
         router.push(destination);
       }
     } catch (error: any) {

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useAuth } from '@/contexts/auth-context';
 import { Button } from '@/components/ui/button';
-import { Leaf, User, LogIn, LogOut, Moon, Sun, LayoutDashboard, MessageSquare } from 'lucide-react';
+import { Leaf, User, LogIn, LogOut, Moon, Sun, PieChart, MessageSquare } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,7 +43,7 @@ export default function AppHeader() {
             href="/home"
             className="flex items-center gap-1.5 text-foreground/60 transition-colors hover:text-foreground/80"
           >
-            <LayoutDashboard className="h-4 w-4" />
+            <PieChart className="h-4 w-4" />
             Overview
           </Link>
           <Link

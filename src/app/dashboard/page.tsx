@@ -105,10 +105,12 @@ export default function DashboardPage() {
         financialData: financialDataString,
       });
 
+      const formattedResponse = `${result.answer}\n\n**Insight:**\n${result.insight}\n\n**Actionable Advice:**\n${result.actionableAdvice}`;
+
       setMessages((prev) =>
         prev.map((msg) =>
           msg.id === assistantMessageId
-            ? { ...msg, content: result, isStreaming: false }
+            ? { ...msg, content: formattedResponse, isStreaming: false }
             : msg
         )
       );

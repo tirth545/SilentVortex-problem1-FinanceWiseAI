@@ -24,30 +24,34 @@ export async function generateFinancialInsights(input: GenerateFinancialInsights
   return generateFinancialInsightsFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'generateFinancialInsightsPrompt',
-  input: {schema: GenerateFinancialInsightsInputSchema},
-  output: {schema: z.string()},
-  system: `You are an expert AI-powered personal finance assistant named FinanceWise. 
-Your goal is to provide clear, actionable, and user-friendly financial insights based ONLY on the data provided.
-Present the information in a clear, non-technical language. Use markdown for formatting.`,
-  prompt: `Financial Data:
-\`\`\`json
-{{{financialData}}}
-\`\`\`
-
-Answer this question: "{{{query}}}"
-`,
-});
-
 const generateFinancialInsightsFlow = ai.defineFlow(
   {
     name: 'generateFinancialInsightsFlow',
     inputSchema: GenerateFinancialInsightsInputSchema,
     outputSchema: GenerateFinancialInsightsOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
+  async (input) => {
+    const systemInstruction = `You are an expert AI-powered personal finance assistant named FinanceWise. 
+Your goal is to provide clear, actionable, and user-friendly financial insights based ONLY on the data provided.
+Present the information in a clear, non-technical language. Use markdown for formatting.`;
+
+    const prompt = `Financial Data:
+\`\`\`json
+${input.financialData}
+\`\`\`
+
+Answer this question: "${input.query}"`;
+    
+    const response = await ai.generate({
+      prompt: prompt,
+      model: 'googleai/gemini-2.5-flash',
+      config: {
+        // This is a text-generation model.
+      },
+      system: systemInstruction,
+    });
+
+    const output = response.text;
 
     if (!output) {
       return "I'm sorry, I couldn't generate a response. Please try asking in a different way.";

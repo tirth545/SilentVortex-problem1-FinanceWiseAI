@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { getFinancialData } from '@/lib/financial-data-service';
 import type { FinancialData, Transaction } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { format, subMonths, startOfMonth } from 'date-fns';
 
 const formatCurrency = (value: number) => {
@@ -17,12 +17,14 @@ const formatCurrency = (value: number) => {
   }).format(value);
 };
 
+const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
+
 export default function HomePage() {
   const { user } = useAuth();
   const router = useRouter();
   const [financialData, setFinancialData] = useState<FinancialData | null>(null);
-  const [chartData, setChartData] = useState<any[]>([]);
-  const [topSpending, setTopSpending] = useState<{ category: string; amount: number } | null>(null);
+  const [barChartData, setBarChartData] = useState<any[]>([]);
+  const [pieChartData, setPieChartData] = useState<{ name: string; value: number }[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -33,8 +35,8 @@ export default function HomePage() {
         try {
           const data = await getFinancialData(user.uid);
           setFinancialData(data);
-          processChartData(data.transactions);
-          processTopSpending(data.transactions);
+          processBarChartData(data.transactions);
+          processPieChartData(data.transactions);
         } catch (error) {
           console.error("Failed to fetch financial data:", error);
         } finally {
@@ -45,7 +47,7 @@ export default function HomePage() {
     }
   }, [user, router]);
 
-  const processChartData = (transactions: Transaction[]) => {
+  const processBarChartData = (transactions: Transaction[]) => {
     const months = Array.from({ length: 3 }, (_, i) => subMonths(new Date(), i));
     const monthlyData = months.map(month => {
       const monthStart = startOfMonth(month);
@@ -58,20 +60,20 @@ export default function HomePage() {
         .reduce((acc, t) => acc + t.amount, 0);
         
       const expense = monthlyTransactions
-        .filter(t => t.category === 'Expense')
+        .filter(t => t.category !== 'Income')
         .reduce((acc, t) => acc + Math.abs(t.amount), 0);
 
       return { name: monthName, Income: income, Expenses: expense };
     }).reverse();
 
-    setChartData(monthlyData);
+    setBarChartData(monthlyData);
   };
   
-  const processTopSpending = (transactions: Transaction[]) => {
+  const processPieChartData = (transactions: Transaction[]) => {
     const expenseByCategory = transactions
-      .filter(t => t.category === 'Expense')
+      .filter(t => t.category !== 'Income' && t.category !== 'Transfer')
       .reduce((acc, t) => {
-        const category = t.description;
+        const category = t.description; // Assuming description is the category for spending
         const amount = Math.abs(t.amount);
         if (!acc[category]) {
           acc[category] = 0;
@@ -80,12 +82,11 @@ export default function HomePage() {
         return acc;
       }, {} as Record<string, number>);
 
-    const topCategory = Object.entries(expenseByCategory)
-      .sort(([, a], [, b]) => b - a)[0];
-    
-    if (topCategory) {
-      setTopSpending({ category: topCategory[0], amount: topCategory[1] });
-    }
+    const sortedCategories = Object.entries(expenseByCategory)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+      
+    setPieChartData(sortedCategories);
   };
 
   if (loading || !financialData) {
@@ -149,7 +150,7 @@ export default function HomePage() {
           <CardContent>
             <div style={{ width: '100%', height: 300 }}>
               <ResponsiveContainer>
-                <BarChart data={chartData}>
+                <BarChart data={barChartData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="name" />
                   <YAxis tickFormatter={(value) => `₹${Number(value) / 1000}k`} />
@@ -167,19 +168,32 @@ export default function HomePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Top Spending Category</CardTitle>
-            <CardDescription>Your highest expense area across all time.</CardDescription>
+            <CardTitle>Spending Categories</CardTitle>
+            <CardDescription>Your expense distribution.</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col items-center justify-center h-full gap-2">
-              {topSpending ? (
-                <>
-                  <p className="text-lg font-semibold">{topSpending.category}</p>
-                  <p className="text-3xl font-bold">{formatCurrency(topSpending.amount)}</p>
-                  <p className="text-xs text-muted-foreground">Total spent</p>
-                </>
-              ) : (
-                <p className="text-muted-foreground">No spending data available.</p>
-              )}
+          <CardContent>
+             <div style={{ width: '100%', height: 300 }}>
+              <ResponsiveContainer>
+                <PieChart>
+                  <Pie
+                    data={pieChartData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="value"
+                    nameKey="name"
+                  >
+                    {pieChartData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                  <Legend iconSize={10} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
           </CardContent>
         </Card>
       </div>

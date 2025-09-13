@@ -6,13 +6,10 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import type { Asset, Liability, Transaction, Investment, EpfBalance, CreditScore, FinancialData } from '@/types';
-import { useForm, useFieldArray, SubmitHandler } from "react-hook-form";
+import type { Asset, Liability, Transaction, Investment } from '@/types';
 import { format } from 'date-fns';
 import { mockFinancialData } from '@/data/financial-data';
 
@@ -23,59 +20,17 @@ const formatCurrency = (value: number) => {
   }).format(value);
 };
 
-type ProfileFormValues = Omit<FinancialData, 'transactions'>;
-
 export default function ProfilePage() {
   const { user, logOut } = useAuth();
   const router = useRouter();
   
-  const [financialData, setFinancialData] = useState<FinancialData>(mockFinancialData);
-
-  const { register, control, handleSubmit, watch, reset } = useForm<ProfileFormValues>({
-    defaultValues: {
-        assets: financialData.assets,
-        liabilities: financialData.liabilities,
-        investments: financialData.investments,
-        epfBalance: financialData.epfBalance,
-        creditScore: financialData.creditScore,
-    },
-  });
-
-  useEffect(() => {
-    reset({
-        assets: financialData.assets,
-        liabilities: financialData.liabilities,
-        investments: financialData.investments,
-        epfBalance: financialData.epfBalance,
-        creditScore: financialData.creditScore,
-    });
-  }, [financialData, reset]);
-
-  const { fields: assetFields, append: appendAsset, remove: removeAsset } = useFieldArray({ control, name: "assets" });
-  const { fields: liabilityFields, append: appendLiability, remove: removeLiability } = useFieldArray({ control, name: "liabilities" });
-  const { fields: investmentFields, append: appendInvestment, remove: removeInvestment } = useFieldArray({ control, name: "investments" });
-  
-  const onSubmit: SubmitHandler<ProfileFormValues> = (data) => {
-    setFinancialData(currentData => ({...currentData, ...data}));
-  };
+  const [financialData] = useState(mockFinancialData);
 
   useEffect(() => {
     if (!user) {
       router.push('/login');
     }
   }, [user, router]);
-  
-  // Watch for changes and submit automatically
-  useEffect(() => {
-    const subscription = watch((value) => {
-      // This will trigger a re-render and call the onSubmit handler
-      // which in turn updates the state.
-      // We are calling handleSubmit here to ensure validation happens.
-      handleSubmit(onSubmit)();
-    });
-    return () => subscription.unsubscribe();
-  }, [watch, handleSubmit, onSubmit]);
-
 
   const handleLogout = async () => {
     await logOut();
@@ -91,7 +46,7 @@ export default function ProfilePage() {
     return email.substring(0, 2).toUpperCase();
   };
   
-  const { transactions } = financialData;
+  const { assets, liabilities, investments, epfBalance, creditScore, transactions } = financialData;
 
   return (
     <div className="container mx-auto p-4 md:p-8">
@@ -104,42 +59,34 @@ export default function ProfilePage() {
           <CardDescription>{user.email}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onChange={handleSubmit(onSubmit)}>
             <Accordion type="multiple" className="w-full" defaultValue={['summary']}>
               <AccordionItem value="summary">
                 <AccordionTrigger className="text-xl font-headline">Financial Summary</AccordionTrigger>
                 <AccordionContent className="space-y-4">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Retirement/EPF Balance</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                       <Label>Current Balance</Label>
-                       <Input type="number" {...register("epfBalance.currentBalance", { valueAsNumber: true })} />
-                       <Label>Employee Contribution (monthly)</Label>
-                       <Input type="number" {...register("epfBalance.employeeContribution", { valueAsNumber: true })} />
-                       <Label>Employer Contribution (monthly)</Label>
-                       <Input type="number" {...register("epfBalance.employerContribution", { valueAsNumber: true })} />
-                       <Label>Annual Growth Rate (%)</Label>
-                       <Input type="number" {...register("epfBalance.growthRate", { valueAsNumber: true })} />
-                    </CardContent>
-                  </Card>
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Credit Score</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                      <Label>Score</Label>
-                      <Input type="number" {...register("creditScore.score", { valueAsNumber: true })} />
-                       <Label>Rating</Label>
-                        <select {...register("creditScore.rating")} className="w-full p-2 border rounded-md">
-                          <option value="Excellent">Excellent</option>
-                          <option value="Good">Good</option>
-                          <option value="Fair">Fair</option>
-                          <option value="Poor">Poor</option>
-                        </select>
-                    </CardContent>
-                  </Card>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Retirement/EPF Balance</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-2">
+                         <div className="flex justify-between"><span>Current Balance:</span> <strong>{formatCurrency(epfBalance.currentBalance)}</strong></div>
+                         <div className="flex justify-between"><span>Employee Contribution:</span> <span>{formatCurrency(epfBalance.employeeContribution)}/mo</span></div>
+                         <div className="flex justify-between"><span>Employer Contribution:</span> <span>{formatCurrency(epfBalance.employerContribution)}/mo</span></div>
+                         <div className="flex justify-between"><span>Annual Growth Rate:</span> <span>{epfBalance.growthRate}%</span></div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Credit Score</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-2">
+                        <div className="flex justify-between items-center">
+                            <span className="text-3xl font-bold">{creditScore.score}</span>
+                            <Badge>{creditScore.rating}</Badge>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
                 </AccordionContent>
               </AccordionItem>
 
@@ -152,21 +99,18 @@ export default function ProfilePage() {
                         <TableHead>Name</TableHead>
                         <TableHead>Type</TableHead>
                         <TableHead className="text-right">Value</TableHead>
-                        <TableHead />
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {assetFields.map((field, index) => (
-                        <TableRow key={field.id}>
-                          <TableCell><Input {...register(`assets.${index}.name`)} placeholder="e.g., Savings Account" /></TableCell>
-                          <TableCell><Input {...register(`assets.${index}.type`)} placeholder="e.g., Cash" /></TableCell>
-                          <TableCell><Input type="number" {...register(`assets.${index}.value`, { valueAsNumber: true })} className="text-right" placeholder="Value" /></TableCell>
-                          <TableCell><Button type="button" variant="destructive" size="sm" onClick={() => removeAsset(index)}>Remove</Button></TableCell>
+                      {assets.map((asset: Asset) => (
+                        <TableRow key={asset.id}>
+                          <TableCell>{asset.name}</TableCell>
+                          <TableCell>{asset.type}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(asset.value)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
-                  <Button type="button" className="mt-4" onClick={() => appendAsset({ id: `asset-${Date.now()}`, name: '', type: '', value: 0 })}>Add Asset</Button>
                 </AccordionContent>
               </AccordionItem>
 
@@ -179,23 +123,20 @@ export default function ProfilePage() {
                         <TableHead>Name</TableHead>
                         <TableHead>Type</TableHead>
                         <TableHead className="text-right">Amount</TableHead>
-                        <TableHead className="text-right">Interest Rate (%)</TableHead>
-                        <TableHead />
+                        <TableHead className="text-right">Interest Rate</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {liabilityFields.map((field, index) => (
-                        <TableRow key={field.id}>
-                          <TableCell><Input {...register(`liabilities.${index}.name`)} placeholder="e.g., Mortgage" /></TableCell>
-                          <TableCell><Input {...register(`liabilities.${index}.type`)} placeholder="e.g., Loan" /></TableCell>
-                          <TableCell><Input type="number" {...register(`liabilities.${index}.amount`, { valueAsNumber: true })} className="text-right" placeholder="Amount" /></TableCell>
-                          <TableCell><Input type="number" {...register(`liabilities.${index}.interestRate`, { valueAsNumber: true })} className="text-right" placeholder="Rate" /></TableCell>
-                          <TableCell><Button type="button" variant="destructive" size="sm" onClick={() => removeLiability(index)}>Remove</Button></TableCell>
+                      {liabilities.map((liability: Liability) => (
+                        <TableRow key={liability.id}>
+                          <TableCell>{liability.name}</TableCell>
+                          <TableCell>{liability.type}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(liability.amount)}</TableCell>
+                          <TableCell className="text-right">{liability.interestRate}%</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
-                  <Button type="button" className="mt-4" onClick={() => appendLiability({ id: `lia-${Date.now()}`, name: '', type: '', amount: 0, interestRate: 0 })}>Add Liability</Button>
                 </AccordionContent>
               </AccordionItem>
               
@@ -209,28 +150,19 @@ export default function ProfilePage() {
                         <TableHead>Type</TableHead>
                         <TableHead className="text-right">Units</TableHead>
                         <TableHead className="text-right">Current Value</TableHead>
-                        <TableHead />
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {investmentFields.map((field, index) => (
-                        <TableRow key={field.id}>
-                          <TableCell><Input {...register(`investments.${index}.name`)} placeholder="e.g., Tech Corp" /></TableCell>
-                          <TableCell>
-                             <select {...register(`investments.${index}.type`)} className="w-full p-2 border rounded-md bg-transparent">
-                              <option value="Stock">Stock</option>
-                              <option value="Mutual Fund">Mutual Fund</option>
-                              <option value="Bond">Bond</option>
-                            </select>
-                          </TableCell>
-                          <TableCell><Input type="number" {...register(`investments.${index}.units`, { valueAsNumber: true })} className="text-right" placeholder="Units" /></TableCell>
-                          <TableCell><Input type="number" {...register(`investments.${index}.currentValue`, { valueAsNumber: true })} className="text-right" placeholder="Value" /></TableCell>
-                          <TableCell><Button type="button" variant="destructive" size="sm" onClick={() => removeInvestment(index)}>Remove</Button></TableCell>
+                      {investments.map((investment: Investment) => (
+                        <TableRow key={investment.id}>
+                          <TableCell>{investment.name}</TableCell>
+                          <TableCell>{investment.type}</TableCell>
+                          <TableCell className="text-right">{investment.units}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(investment.currentValue)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
-                  <Button type="button" className="mt-4" onClick={() => appendInvestment({ id: `inv-${Date.now()}`, name: '', type: 'Stock', units: 0, currentValue: 0 })}>Add Investment</Button>
                 </AccordionContent>
               </AccordionItem>
 
@@ -254,7 +186,7 @@ export default function ProfilePage() {
                           <TableCell>
                             <Badge variant={txn.category === 'Income' ? 'default' : 'secondary'}>{txn.category}</Badge>
                           </TableCell>
-                          <TableCell className="text-right">{formatCurrency(txn.amount)}</TableCell>
+                          <TableCell className={`text-right ${txn.amount < 0 ? 'text-destructive' : ''}`}>{formatCurrency(txn.amount)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -262,7 +194,6 @@ export default function ProfilePage() {
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
-          </form>
           
           <div className="mt-8 text-center">
             <Button onClick={handleLogout} variant="destructive">

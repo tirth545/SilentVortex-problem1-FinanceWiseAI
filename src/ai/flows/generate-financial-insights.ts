@@ -27,7 +27,7 @@ export async function generateFinancialInsights(input: GenerateFinancialInsights
 const prompt = ai.definePrompt({
   name: 'generateFinancialInsightsPrompt',
   input: {schema: GenerateFinancialInsightsInputSchema},
-  output: {schema: z.string().nullable()},
+  output: {schema: z.string()},
   prompt: `You are an expert AI-powered personal finance assistant named FinanceWise. 
 Your goal is to provide clear, actionable, and user-friendly financial insights.
 

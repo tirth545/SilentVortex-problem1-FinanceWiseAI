@@ -11,10 +11,10 @@ import { Label } from '@/components/ui/label';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import type { Asset, Liability, Transaction, Investment, EpfBalance, CreditScore } from '@/types';
+import type { Asset, Liability, Transaction, Investment, EpfBalance, CreditScore, FinancialData } from '@/types';
 import { useForm, useFieldArray, SubmitHandler } from "react-hook-form";
 import { format } from 'date-fns';
+import { mockFinancialData } from '@/data/financial-data';
 
 const formatCurrency = (value: number) => {
   return new Intl.NumberFormat('en-IN', {
@@ -23,36 +23,40 @@ const formatCurrency = (value: number) => {
   }).format(value);
 };
 
-type ProfileFormValues = {
-  assets: Asset[];
-  liabilities: Liability[];
-  investments: Investment[];
-  epfBalance: EpfBalance;
-  creditScore: CreditScore;
-};
+type ProfileFormValues = Omit<FinancialData, 'transactions'>;
 
 export default function ProfilePage() {
   const { user, logOut } = useAuth();
   const router = useRouter();
   
-  const [financialData, setFinancialData] = useState<ProfileFormValues>({
-    assets: [],
-    liabilities: [],
-    investments: [],
-    epfBalance: { currentBalance: 0, employeeContribution: 0, employerContribution: 0, growthRate: 0 },
-    creditScore: { score: 0, rating: 'Fair' }
+  const [financialData, setFinancialData] = useState<FinancialData>(mockFinancialData);
+
+  const { register, control, handleSubmit, watch, reset } = useForm<ProfileFormValues>({
+    defaultValues: {
+        assets: financialData.assets,
+        liabilities: financialData.liabilities,
+        investments: financialData.investments,
+        epfBalance: financialData.epfBalance,
+        creditScore: financialData.creditScore,
+    },
   });
 
-  const { register, control, handleSubmit, watch } = useForm<ProfileFormValues>({
-    defaultValues: financialData,
-  });
+  useEffect(() => {
+    reset({
+        assets: financialData.assets,
+        liabilities: financialData.liabilities,
+        investments: financialData.investments,
+        epfBalance: financialData.epfBalance,
+        creditScore: financialData.creditScore,
+    });
+  }, [financialData, reset]);
 
   const { fields: assetFields, append: appendAsset, remove: removeAsset } = useFieldArray({ control, name: "assets" });
   const { fields: liabilityFields, append: appendLiability, remove: removeLiability } = useFieldArray({ control, name: "liabilities" });
   const { fields: investmentFields, append: appendInvestment, remove: removeInvestment } = useFieldArray({ control, name: "investments" });
   
   const onSubmit: SubmitHandler<ProfileFormValues> = (data) => {
-    setFinancialData(data);
+    setFinancialData(currentData => ({...currentData, ...data}));
   };
 
   useEffect(() => {
@@ -64,10 +68,13 @@ export default function ProfilePage() {
   // Watch for changes and submit automatically
   useEffect(() => {
     const subscription = watch((value) => {
-      setFinancialData(value as ProfileFormValues);
+      // This will trigger a re-render and call the onSubmit handler
+      // which in turn updates the state.
+      // We are calling handleSubmit here to ensure validation happens.
+      handleSubmit(onSubmit)();
     });
     return () => subscription.unsubscribe();
-  }, [watch]);
+  }, [watch, handleSubmit, onSubmit]);
 
 
   const handleLogout = async () => {
@@ -84,13 +91,7 @@ export default function ProfilePage() {
     return email.substring(0, 2).toUpperCase();
   };
   
-  const { assets, liabilities, transactions, epfBalance, creditScore, investments } = financialData;
-
-  // Using some mock transactions as they are not editable yet
-  const mockTransactions: Transaction[] = [
-    { id: 'txn-1', date: new Date().toISOString(), description: 'Salary Deposit', amount: 6000, category: 'Income' },
-    { id: 'txn-2', date: new Date().toISOString(), description: 'Groceries', amount: -450, category: 'Expense' },
-  ];
+  const { transactions } = financialData;
 
   return (
     <div className="container mx-auto p-4 md:p-8">
@@ -234,7 +235,7 @@ export default function ProfilePage() {
               </AccordionItem>
 
               <AccordionItem value="transactions">
-                <AccordionTrigger className="text-xl font-headline">Recent Transactions (Mock Data)</AccordionTrigger>
+                <AccordionTrigger className="text-xl font-headline">Recent Transactions</AccordionTrigger>
                 <AccordionContent>
                   <Table>
                     <TableHeader>
@@ -246,7 +247,7 @@ export default function ProfilePage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {mockTransactions.slice(0, 5).map((txn: Transaction) => (
+                      {transactions.slice(0, 10).map((txn: Transaction) => (
                         <TableRow key={txn.id}>
                           <TableCell>{format(new Date(txn.date), 'MMM dd, yyyy')}</TableCell>
                           <TableCell>{txn.description}</TableCell>
@@ -273,5 +274,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { getFinancialData } from '@/lib/financial-data-service';
 import type { FinancialData, Transaction } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { format, subMonths, startOfMonth } from 'date-fns';
 
 const formatCurrency = (value: number) => {
@@ -17,31 +17,11 @@ const formatCurrency = (value: number) => {
   }).format(value);
 };
 
-const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
-
-const PIE_CHART_EXCLUSIONS = [
-  'Mortgage Payment',
-  'New Laptop',
-  'Groceries',
-  'Flight tickets',
-  'Electricity Bill',
-  'Restaurant Dinner',
-  'Car Insurance',
-  'Internet Bill',
-  'Gasoline',
-  'Salary Deposit', // Not an expense, but good to exclude
-  'Consulting Gig',
-  'Stock Dividend',
-];
-
-
 export default function HomePage() {
   const { user } = useAuth();
   const router = useRouter();
   const [financialData, setFinancialData] = useState<FinancialData | null>(null);
   const [barChartData, setBarChartData] = useState<any[]>([]);
-  const [pieChartData, setPieChartData] = useState<{ name: string; value: number }[]>([]);
-  const [topSpendingCategory, setTopSpendingCategory] = useState<{ name: string, value: number } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -53,7 +33,6 @@ export default function HomePage() {
           const data = await getFinancialData(user.uid);
           setFinancialData(data);
           processBarChartData(data.transactions);
-          processPieChartData(data.transactions);
         } catch (error) {
           console.error("Failed to fetch financial data:", error);
         } finally {
@@ -84,31 +63,6 @@ export default function HomePage() {
     }).reverse();
 
     setBarChartData(monthlyData);
-  };
-  
-  const processPieChartData = (transactions: Transaction[]) => {
-    const expenseByCategory = transactions
-      .filter(t => t.category === 'Expense' && !PIE_CHART_EXCLUSIONS.includes(t.description))
-      .reduce((acc, t) => {
-        // Use description as the category for more granular insight
-        const category = t.description;
-        const amount = Math.abs(t.amount);
-        if (!acc[category]) {
-          acc[category] = 0;
-        }
-        acc[category] += amount;
-        return acc;
-      }, {} as Record<string, number>);
-
-    const sortedCategories = Object.entries(expenseByCategory)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value);
-    
-    if (sortedCategories.length > 0) {
-      setTopSpendingCategory(sortedCategories[0]);
-    }
-
-    setPieChartData(sortedCategories.slice(0, 5)); // Take top 5 for the pie chart
   };
 
   if (loading || !financialData) {
@@ -163,8 +117,8 @@ export default function HomePage() {
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="md:col-span-2">
+      <div className="grid gap-4">
+        <Card>
           <CardHeader>
             <CardTitle>Income vs. Expenses</CardTitle>
             <CardDescription>Comparison for the last 3 months.</CardDescription>
@@ -185,42 +139,6 @@ export default function HomePage() {
                   <Bar dataKey="Expenses" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Top Spending Categories</CardTitle>
-            <CardDescription>Your top 5 expense categories.</CardDescription>
-          </CardHeader>
-          <CardContent>
-             <div style={{ width: '100%', height: 300 }}>
-              {pieChartData.length > 0 ? (
-                <ResponsiveContainer>
-                  <PieChart>
-                    <Pie
-                      data={pieChartData}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      outerRadius={80}
-                      fill="#8884d8"
-                      dataKey="value"
-                      nameKey="name"
-                    >
-                      {pieChartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                    <Legend iconSize={10} />
-                  </PieChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="flex items-center justify-center h-full text-muted-foreground">
-                  No spending data to display.
-                </div>
-              )}
             </div>
           </CardContent>
         </Card>

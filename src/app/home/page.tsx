@@ -22,13 +22,6 @@ const formatCurrency = (value: number) => {
 // Colors for the pie chart, aligning with the app's theme
 const PIE_CHART_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
-const spendingCategoriesToExclude = [
-  'Mortgage Payment',
-  'Salary Deposit',
-  'Stock Dividend',
-  'Consulting Gig'
-];
-
 export default function HomePage() {
   const { user } = useAuth();
   const router = useRouter();
@@ -83,9 +76,7 @@ export default function HomePage() {
   };
   
   const processSpendingData = (transactions: Transaction[]) => {
-      const expenses = transactions.filter(
-        t => t.category === 'Expense' && !spendingCategoriesToExclude.includes(t.description)
-      );
+      const expenses = transactions.filter(t => t.category === 'Expense');
       
       const spendingByCategory = expenses.reduce((acc, t) => {
         const category = t.description; // Using description as category as per previous logic
@@ -101,8 +92,7 @@ export default function HomePage() {
           value,
           percentage: totalSpending > 0 ? (value / totalSpending) * 100 : 0,
         }))
-        .sort((a,b) => b.value - a.value)
-        .slice(0, 5); // Take top 5
+        .sort((a,b) => b.value - a.value);
 
       setSpendingChartData(chartData);
   }

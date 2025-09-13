@@ -108,7 +108,7 @@ export default function DashboardPage() {
       setMessages((prev) =>
         prev.map((msg) =>
           msg.id === assistantMessageId
-            ? { ...msg, content: result.insight, isStreaming: false }
+            ? { ...msg, content: result, isStreaming: false }
             : msg
         )
       );

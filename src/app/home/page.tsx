@@ -22,12 +22,20 @@ const formatCurrency = (value: number) => {
 // Colors for the pie chart, aligning with the app's theme
 const PIE_CHART_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
+const spendingCategoriesToExclude = [
+  'Mortgage Payment',
+  'Salary Deposit',
+  'Stock Dividend',
+  'Consulting Gig'
+];
+
 export default function HomePage() {
   const { user } = useAuth();
   const router = useRouter();
   const [financialData, setFinancialData] = useState<FinancialData | null>(null);
   const [barChartData, setBarChartData] = useState<any[]>([]);
   const [investmentChartData, setInvestmentChartData] = useState<any[]>([]);
+  const [spendingChartData, setSpendingChartData] = useState<any[]>([]);
   const [topInvestments, setTopInvestments] = useState<Investment[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -41,6 +49,7 @@ export default function HomePage() {
           setFinancialData(data);
           processBarChartData(data.transactions);
           processInvestmentData(data.investments);
+          processSpendingData(data.transactions);
         } catch (error) {
           console.error("Failed to fetch financial data:", error);
         } finally {
@@ -72,6 +81,31 @@ export default function HomePage() {
 
     setBarChartData(monthlyData);
   };
+  
+  const processSpendingData = (transactions: Transaction[]) => {
+      const expenses = transactions.filter(
+        t => t.category === 'Expense' && !spendingCategoriesToExclude.includes(t.description)
+      );
+      
+      const spendingByCategory = expenses.reduce((acc, t) => {
+        const category = t.description; // Using description as category as per previous logic
+        acc[category] = (acc[category] || 0) + Math.abs(t.amount);
+        return acc;
+      }, {} as Record<string, number>);
+
+      const totalSpending = Object.values(spendingByCategory).reduce((sum, amount) => sum + amount, 0);
+
+      const chartData = Object.entries(spendingByCategory)
+        .map(([name, value]) => ({
+          name,
+          value,
+          percentage: totalSpending > 0 ? (value / totalSpending) * 100 : 0,
+        }))
+        .sort((a,b) => b.value - a.value)
+        .slice(0, 5); // Take top 5
+
+      setSpendingChartData(chartData);
+  }
 
   const processInvestmentData = (investments: Investment[]) => {
     const totalValue = investments.reduce((sum, inv) => sum + inv.currentValue, 0);
@@ -159,15 +193,15 @@ export default function HomePage() {
           </CardContent>
         </Card>
       </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+      
+      <div className="grid gap-4 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle>Income vs. Expenses</CardTitle>
             <CardDescription>Comparison for the last 3 months.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div style={{ width: '100%', height: 300 }}>
+            <div style={{ width: '100%', height: 400 }}>
               <ResponsiveContainer>
                 <BarChart data={barChartData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -185,37 +219,74 @@ export default function HomePage() {
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
+
+        <Card className="lg:col-span-2">
+            <CardHeader>
+                <CardTitle>Top Spending Categories</CardTitle>
+                <CardDescription>Your main areas of discretionary spending.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div style={{ width: '100%', height: 400 }}>
+                <ResponsiveContainer>
+                    <PieChart>
+                    <Pie
+                        data={spendingChartData}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={120}
+                        innerRadius={60}
+                        fill="#8884d8"
+                        dataKey="value"
+                        nameKey="name"
+                        paddingAngle={5}
+                    >
+                        {spendingChartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} />
+                        ))}
+                    </Pie>
+                    <RechartsTooltip content={<CustomTooltip />} />
+                    </PieChart>
+                </ResponsiveContainer>
+                </div>
+            </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
             <CardTitle>Investment Portfolio</CardTitle>
-            <CardDescription>Total Value: {formatCurrency(totalInvestmentValue)}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div style={{ width: '100%', height: 180 }}>
-              <ResponsiveContainer>
-                <PieChart>
-                  <Pie
-                    data={investmentChartData}
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    innerRadius={40}
-                    fill="#8884d8"
-                    dataKey="value"
-                    nameKey="name"
-                    paddingAngle={5}
-                  >
-                    {investmentChartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <RechartsTooltip content={<CustomTooltip />} />
-                  <Legend iconType="circle" />
-                </PieChart>
-              </ResponsiveContainer>
+            <CardDescription>Your asset allocation and top investments.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6 md:grid-cols-2">
+            <div>
+                <h3 className="font-semibold mb-2">Asset Allocation</h3>
+                 <p className="text-sm text-muted-foreground mb-4">Total Value: {formatCurrency(totalInvestmentValue)}</p>
+                <div style={{ width: '100%', height: 250 }}>
+                <ResponsiveContainer>
+                    <PieChart>
+                    <Pie
+                        data={investmentChartData}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={100}
+                        innerRadius={50}
+                        fill="#8884d8"
+                        dataKey="value"
+                        nameKey="name"
+                        paddingAngle={5}
+                    >
+                        {investmentChartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} />
+                        ))}
+                    </Pie>
+                    <RechartsTooltip content={<CustomTooltip />} />
+                    <Legend iconType="circle" />
+                    </PieChart>
+                </ResponsiveContainer>
+                </div>
             </div>
-            <div className="mt-4">
-              <h4 className="font-semibold mb-2 text-sm">Top Investments</h4>
+            <div>
+              <h3 className="font-semibold mb-2">Top Investments</h3>
               <Table>
                  <TableBody>
                    {topInvestments.map(inv => (
@@ -230,9 +301,8 @@ export default function HomePage() {
                  </TableBody>
               </Table>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

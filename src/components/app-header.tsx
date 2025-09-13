@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useAuth } from '@/contexts/auth-context';
 import { Button } from '@/components/ui/button';
-import { Leaf, User, LogIn, LogOut, Moon, Sun, PieChart, MessageSquare } from 'lucide-react';
+import { Leaf, User, LogIn, LogOut, Moon, Sun, PieChart, MessageSquare, ArrowRightLeft } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,6 +52,13 @@ export default function AppHeader() {
           >
             <MessageSquare className="h-4 w-4" />
             Chat with AI
+          </Link>
+           <Link
+            href="/transaction"
+            className="flex items-center gap-1.5 text-foreground/60 transition-colors hover:text-foreground/80"
+          >
+            <ArrowRightLeft className="h-4 w-4" />
+            Transactions
           </Link>
         </nav>
         <div className="flex flex-1 items-center justify-end gap-2">

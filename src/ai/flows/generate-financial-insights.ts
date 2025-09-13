@@ -48,7 +48,7 @@ const generateFinancialInsightsFlow = ai.defineFlow(
   async input => {
     const {output} = await prompt(input);
     if (!output) {
-      throw new Error("The model did not return a structured output.");
+      return "I'm sorry, I couldn't generate a response. Please try asking in a different way.";
     }
     return output;
   }

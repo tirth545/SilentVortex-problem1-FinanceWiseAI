@@ -5,7 +5,7 @@ const now = new Date();
 
 export const mockFinancialData: FinancialData = {
   assets: [
-    { id: 'asset-1', type: 'Cash', name: 'Savings Account', value: 50000 },
+    { id: 'asset-1', type: 'Bank Balance', name: 'Savings Account', value: 50000 },
     { id: 'asset-2', type: 'Bank Balance', name: 'Checking Account', value: 15000 },
     { id: 'asset-3', type: 'Property', name: 'Primary Residence', value: 500000 },
     { id: 'asset-4', type: 'Vehicle', name: '2022 SUV', value: 25000 },

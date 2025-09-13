@@ -14,9 +14,9 @@ import type { Asset, Liability, Transaction, Investment } from '@/types';
 import { format } from 'date-fns';
 
 const formatCurrency = (value: number) => {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
   }).format(value);
 };
 

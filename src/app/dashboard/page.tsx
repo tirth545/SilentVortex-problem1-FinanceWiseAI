@@ -122,17 +122,9 @@ function DashboardContent() {
       });
       
       const financialDataString = JSON.stringify(accessibleData, null, 2);
-      
-      const conversationHistory = messages
-        .filter(m => m.id !== 'init') // Exclude the initial message
-        .slice(-4)
-        .map(m => `${m.role}: ${m.content}`)
-        .join('\n');
-      
-      const queryWithContext = `Considering the recent conversation:\n${conversationHistory}\n\nMy new question is: ${input}`;
 
       const result = await generateFinancialInsights({
-        query: queryWithContext,
+        query: input,
         financialData: financialDataString,
       });
 

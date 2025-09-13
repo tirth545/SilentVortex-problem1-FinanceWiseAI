@@ -16,6 +16,8 @@ import { useToast } from '@/hooks/use-toast';
 import { generateFinancialInsights } from '@/ai/flows/generate-financial-insights';
 import { mockFinancialData } from '@/data/financial-data';
 import type { Message, Permissions, DataCategory, FinancialData } from '@/types';
+import { useAuth } from '@/contexts/auth-context';
+import { useRouter } from 'next/navigation';
 
 const initialPermissions: Permissions = {
   assets: true,
@@ -34,7 +36,9 @@ const initialMessages: Message[] = [
   },
 ];
 
-export default function FinanceWiseApp() {
+export default function DashboardPage() {
+  const { user } = useAuth();
+  const router = useRouter();
   const [permissions, setPermissions] = useState<Permissions>(initialPermissions);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [input, setInput] = useState('');
@@ -42,6 +46,12 @@ export default function FinanceWiseApp() {
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (!user) {
+      router.push('/login');
+    }
+  }, [user, router]);
+  
   useEffect(() => {
     if (scrollAreaRef.current) {
       scrollAreaRef.current.scrollTo({
@@ -127,6 +137,10 @@ export default function FinanceWiseApp() {
       handleSubmit(e as any);
     }
   };
+
+  if (!user) {
+    return null;
+  }
 
   return (
     <SidebarProvider>

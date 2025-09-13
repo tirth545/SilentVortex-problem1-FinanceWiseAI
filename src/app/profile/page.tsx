@@ -110,7 +110,7 @@ export default function ProfilePage() {
   const { assets, liabilities, investments, epfBalance, creditScore, transactions } = financialData;
 
   return (
-    <div className="container mx-auto p-4 md:p-8 dark">
+    <div className="container mx-auto p-4 md:p-8">
       <Card className="max-w-4xl mx-auto">
         <CardHeader className="text-center">
           <Avatar className="h-24 w-24 mx-auto mb-4 text-3xl">

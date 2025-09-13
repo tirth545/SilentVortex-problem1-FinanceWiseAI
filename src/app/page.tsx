@@ -22,7 +22,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-background text-foreground dark">
+    <div className="flex flex-col items-center justify-center min-h-screen bg-background text-foreground">
       <main className="text-center p-4 flex-1 flex flex-col justify-center w-full max-w-2xl mx-auto">
         <Leaf className="mx-auto h-16 w-16 text-primary mb-4" />
         <h1 className="text-4xl md:text-5xl font-bold font-headline mb-4">

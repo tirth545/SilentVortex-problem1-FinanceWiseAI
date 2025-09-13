@@ -174,7 +174,7 @@ function DashboardContent() {
         permissions={permissions}
         onPermissionChange={handlePermissionChange}
       />
-      <SidebarInset className="flex flex-col h-screen dark">
+      <SidebarInset className="flex flex-col h-screen">
         <header className="flex items-center justify-between p-4 border-b bg-card/80 backdrop-blur-sm">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="md:hidden" />

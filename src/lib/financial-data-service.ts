@@ -1,17 +1,30 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove, deleteDoc, getDocs } from 'firebase/firestore';
-import type { FinancialData, Asset, Liability, Investment, Transaction } from '@/types';
+import { doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
+import type { FinancialData, Asset } from '@/types';
 import { mockFinancialData } from '@/data/financial-data';
 
 const getFinancialDataDoc = async (userId: string) => {
   const userDocRef = doc(db, 'financials', userId);
-  const userDoc = await getDoc(userDocRef);
+  let userDoc;
+  try {
+    userDoc = await getDoc(userDocRef);
+  } catch (e) {
+     console.error("Error fetching document:", e);
+     // Fallback to mock data if offline or error
+     return mockFinancialData;
+  }
+  
   if (!userDoc.exists()) {
     // If the user has no data, create it from the mock data.
-    await setDoc(userDocRef, mockFinancialData);
-    return mockFinancialData as FinancialData;
+    try {
+        await setDoc(userDocRef, mockFinancialData);
+        return mockFinancialData as FinancialData;
+    } catch (e) {
+        console.error("Error setting document:", e);
+        return mockFinancialData;
+    }
   }
   return userDoc.data() as FinancialData;
 };

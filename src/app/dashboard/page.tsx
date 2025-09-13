@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { generateFinancialInsights } from '@/ai/flows/generate-financial-insights';
-import { mockFinancialData } from '@/data/financial-data';
+import { getFinancialData } from '@/lib/financial-data-service';
 import type { Message, Permissions, DataCategory, FinancialData } from '@/types';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter } from 'next/navigation';
@@ -45,10 +45,17 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const [financialData, setFinancialData] = useState<FinancialData | null>(null);
 
   useEffect(() => {
     if (!user) {
       router.push('/login');
+    } else {
+      const fetchInitialData = async () => {
+        const data = await getFinancialData(user.uid);
+        setFinancialData(data);
+      }
+      fetchInitialData();
     }
   }, [user, router]);
   
@@ -67,7 +74,7 @@ export default function DashboardPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    if (!input.trim() || isLoading || !financialData) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -90,8 +97,8 @@ export default function DashboardPage() {
     try {
       const accessibleData: Partial<FinancialData> = {};
       (Object.keys(permissions) as DataCategory[]).forEach((key) => {
-        if (permissions[key]) {
-          accessibleData[key] = mockFinancialData[key];
+        if (permissions[key] && financialData[key]) {
+          accessibleData[key] = financialData[key];
         }
       });
       

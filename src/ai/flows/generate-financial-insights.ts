@@ -28,18 +28,15 @@ const prompt = ai.definePrompt({
   name: 'generateFinancialInsightsPrompt',
   input: {schema: GenerateFinancialInsightsInputSchema},
   output: {schema: z.string()},
-  prompt: `You are an expert AI-powered personal finance assistant named FinanceWise. 
-Your goal is to provide clear, actionable, and user-friendly financial insights.
-
-Answer the user's question based ONLY on the financial data provided.
-Present the information in a clear, non-technical language. Use markdown for formatting.
-
-Financial Data:
+  system: `You are an expert AI-powered personal finance assistant named FinanceWise. 
+Your goal is to provide clear, actionable, and user-friendly financial insights based ONLY on the data provided.
+Present the information in a clear, non-technical language. Use markdown for formatting.`,
+  prompt: `Financial Data:
 \`\`\`json
 {{{financialData}}}
 \`\`\`
 
-User's Question: "{{{query}}}"
+Answer this question: "{{{query}}}"
 `,
 });
 

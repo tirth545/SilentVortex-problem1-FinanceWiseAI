@@ -27,7 +27,6 @@ export async function generateFinancialInsights(input: GenerateFinancialInsights
 const prompt = ai.definePrompt({
   name: 'generateFinancialInsightsPrompt',
   input: {schema: GenerateFinancialInsightsInputSchema},
-  output: {schema: GenerateFinancialInsightsOutputSchema},
   prompt: `You are an expert AI-powered personal finance assistant named FinanceWise. Use the provided financial data to answer the user's question.
 
 Financial Data:
@@ -46,7 +45,22 @@ const generateFinancialInsightsFlow = ai.defineFlow(
     outputSchema: GenerateFinancialInsightsOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
+    const response = await ai.generate({
+        prompt: {
+            text: `You are an expert AI-powered personal finance assistant named FinanceWise. Use the provided financial data to answer the user's question.
+
+Financial Data:
+\`\`\`json
+${input.financialData}
+\`\`\`
+
+User's Question: "${input.query}"
+`
+        }
+    });
+    
+    const output = response.text;
+
     if (!output) {
       return "I'm sorry, I couldn't generate a response. Please try asking in a different way.";
     }
